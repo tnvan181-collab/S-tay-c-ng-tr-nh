@@ -730,7 +730,7 @@ function supplyCard(){
   const cRem=cNeed-cSup;
   const tbl2=`<h2>Đối chiếu bản vẽ CAD &amp; CĐT đã cấp</h2><div class="xl"><table><thead><tr><th>Loại</th><th>Cần lắp<small>CAD</small></th><th>Đã lắp</th><th>Còn lắp</th><th>CĐT đã cấp<small>từ nhật ký</small></th><th>Cần cấp thêm</th></tr></thead><tbody>${t2Rows}</tbody><tfoot><tr><td class="l">Tổng</td><td>${nf(cNeed)}</td><td>${nf(cInst)}</td><td>${nf(Math.max(0,cNeed-cInst))}</td><td class="hl">${nf(cSup)}</td><td class="${cRem>0?'neg':'pos'}">${cRem>0?nf(cRem):'Đủ ('+sgn(-cRem)+')'}</td></tr></tfoot></table></div>
   <details><summary>Xem chi tiết bulong cần lắp theo từng khu (${zs.length} khu)</summary><div class="xl"><table><thead><tr><th>Khu</th>${sizeKeys(T).map(k=>`<th>${k}</th>`).join('')}<th>Tổng</th></tr></thead><tbody>${zs.map(z=>`<tr><td class="l">${esc(z)}</td>${sizeKeys(T).map(k=>`<td>${nf(Z[z][k]||0)}</td>`).join('')}<td class="hl">${nf(sizeKeys(T).reduce((n,k)=>n+(Z[z][k]||0),0))}</td></tr>`).join('')}</tbody></table></div></details>
-  <div class="row" style="margin-top:10px"><button class="b" data-a="supcopy">📋 Sao chép báo cáo CĐT</button><button class="b2" data-a="supcsv">⬇ Xuất Excel CĐT cấp</button><button class="b2" data-a="supimp">⬆ Nhập Excel / CSV</button></div>`;
+  <div class="row" style="margin-top:10px"><button class="b" data-a="supcopy">📋 Sao chép báo cáo CĐT</button><button class="b2" data-a="supcsv">⬇ Xuất Excel CĐT cấp</button><button class="b2" data-a="supimp">⬆ Nhập Excel / CSV</button><button class="b2" data-a="supsync35">↻ Cập nhật bản 35 đợt</button></div>`;
 
   const t3Rows=SUP_FMT.map(f=>{
     const v=byFmt[f.name]||{M24:0,M36:0,M42:0,tot:0,unit:f.unit};
@@ -989,6 +989,7 @@ const actNew={
     toast(ok?'Đã xuất file Excel 3 sheet: Nhân lực, Thiết bị, Công việc':'Không xuất được file');
   },
   supf:v=>{supF=v;render()},
+  supsync35:()=>{const key=x=>[x.date||'',x.size||'',N(x.fmt||''),+x.qty||0].join('|');const seen=new Set(supLogs.map(key));let add=0;SUP_SEED.forEach(r=>{if(!seen.has(key(r))){seen.add(key(r));supLogs.push({...r});if(DB)W(()=>col('suplogs').doc(r.id).set(clean(r)));add++}});supInit=true;saveLocal();render();toast(add?`Đã bổ sung ${add} đợt mới (tổng ${supLogs.length} đợt)`:'Đã đủ 35 đợt mới nhất rồi')},
   supsort:v=>{supSort=v;render()},
   supimp:()=>{const el=$('#sup-imp-file');if(el)el.click()},
   supimpok:v=>{
@@ -1547,6 +1548,32 @@ function parseCsvLines(txt){
   row.push(cur);if(row.some(c=>c.trim()))rows.push(row);
   return rows;
 }
+function _inflateRawJS(src){
+  let pos=0,bitBuf=0,bitLen=0;const out=[];
+  const bits=n=>{while(bitLen<n){bitBuf|=(src[pos++]||0)<<bitLen;bitLen+=8}const v=bitBuf&((1<<n)-1);bitBuf>>>=n;bitLen-=n;return v};
+  const huff=lens=>{const max=Math.max(...lens,0),cnt=new Int32Array(max+1),offs=new Int32Array(max+1);for(const l of lens)if(l)cnt[l]++;let code=0;for(let i=1;i<=max;i++){code=(code+cnt[i-1])<<1;offs[i]=code}const t=new Map();for(let i=0;i<lens.length;i++){const l=lens[i];if(l)t.set((l<<16)|offs[l]++,i)}return{t,max}};
+  const dec=h=>{let c=0;for(let l=1;l<=h.max;l++){c=(c<<1)|bits(1);const v=h.t.get((l<<16)|c);if(v!==undefined)return v}throw new Error('Bad Huffman')};
+  const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],de=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  const co=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  let fl=0,lt,dt;
+  const fL=[];for(let i=0;i<=143;i++)fL.push(8);for(let i=144;i<=255;i++)fL.push(9);for(let i=256;i<=279;i++)fL.push(7);for(let i=280;i<=287;i++)fL.push(8);
+  const fD=Array(32).fill(5);
+  do{
+    fl=bits(1);const bt=bits(2);
+    if(bt===0){bitBuf=0;bitLen=0;const len=src[pos]|(src[pos+1]<<8);pos+=4;for(let i=0;i<len;i++)out.push(src[pos++]);continue}
+    if(bt===1){lt=huff(fL);dt=huff(fD)}
+    else{
+      const hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4,cl=new Array(19).fill(0);
+      for(let i=0;i<hc;i++)cl[co[i]]=bits(3);
+      const ch=huff(cl),al=[];
+      while(al.length<hl+hd){const sym=dec(ch);if(sym<16)al.push(sym);else{let r=0,v=0;if(sym===16){v=al[al.length-1];r=bits(2)+3}else if(sym===17)r=bits(3)+3;else r=bits(7)+11;while(r--)al.push(v)}}
+      lt=huff(al.slice(0,hl));dt=huff(al.slice(hl));
+    }
+    for(;;){const s_=dec(lt);if(s_===256)break;if(s_<256)out.push(s_);else{const l=lb[s_-257]+bits(le[s_-257]),ds=dec(dt),d=db[ds]+bits(de[ds]);let i=out.length-d;for(let k=0;k<l;k++)out.push(out[i++])}}
+  }while(!fl);
+  return new Uint8Array(out);
+}
 async function zipReadEntries(buf){
   const dv=new DataView(buf),u8=new Uint8Array(buf),td=new TextDecoder('utf-8'),entries={};
   let off=0;
@@ -1568,9 +1595,20 @@ async function zipReadEntries(buf){
     const fnL=dv.getUint16(e.lOff+26,true),exL=dv.getUint16(e.lOff+28,true),start=e.lOff+30+fnL+exL;
     const raw=u8.slice(start,start+e.cSize);
     if(e.method===0)return td.decode(raw);
-    if(e.method===8&&typeof DecompressionStream!=='undefined'){
-      const out=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
-      return td.decode(out);
+    if(e.method===8){
+      if(typeof DecompressionStream!=='undefined'){
+        try{
+          const out=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+          return td.decode(out);
+        }catch(_){}
+        try{
+          // Wrap raw deflate in minimal zlib stream (0x78 0x9C) for older runtimes supporting 'deflate'
+          const z=new Uint8Array(raw.length+6);z[0]=0x78;z[1]=0x9c;z.set(raw,2);
+          const out=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+          return td.decode(out);
+        }catch(_){}
+      }
+      return td.decode(_inflateRawJS(raw));
     }
     throw new Error('Trình duyệt không hỗ trợ giải nén XLSX');
   };

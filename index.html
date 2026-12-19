@@ -624,6 +624,24 @@ const isPend=c=>c.st===4&&!c.cnt&&String(c.log||'').indexOf(': '+ST[4][0])>=0;
 function boltOf(c){const bl=c.g&&c.g.bl||[],o={};for(let i=0;i<bl.length;i+=3){const k=sizeOf(bl[i+2]);o[k]=(o[k]||0)+1}return o}
 function boltTotals(){const T={},Z={};cls.forEach(c=>{const o=boltOf(c);Object.keys(o).forEach(k=>{T[k]=(T[k]||0)+o[k];(Z[c.zone]=Z[c.zone]||{})[k]=(Z[c.zone][k]||0)+o[k]})});return{T,Z}}
 const sizeKeys=T=>Object.keys(T).sort((a,b)=>parseInt(b.slice(1))-parseInt(a.slice(1)));
+const boltStr=c=>{const o=boltOf(c),ks=sizeKeys(o);return ks.map(k=>o[k]+'×'+k).join(', ')};
+const boltTagCol=k=>k==='M42'?'#ea580c':k==='M36'?'#2563eb':'#7c3aed';
+const boltBadges=c=>{const o=boltOf(c),ks=sizeKeys(o);return ks.map(k=>`<span style="display:inline-block;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:700;background:color-mix(in srgb,${boltTagCol(k)} 14%,transparent);color:${boltTagCol(k)};margin-left:5px;vertical-align:middle">${k} ×${o[k]}</span>`).join('')};
+function cadInstalledStats(){
+  const bySize={},bySt={},byZone={};let nCl=0;
+  [3,4,5,6].forEach(i=>bySt[i]={cl:0,tot:0});
+  cls.forEach(c=>{
+    if((+c.st||0)<3)return;
+    const o=boltOf(c);const st=+c.st;
+    nCl++;if(bySt[st])bySt[st].cl++;
+    Object.keys(o).forEach(k=>{
+      bySize[k]=(bySize[k]||0)+o[k];
+      if(bySt[st])bySt[st].tot+=o[k];
+      (byZone[c.zone]=byZone[c.zone]||{})[k]=(byZone[c.zone][k]||0)+o[k];
+    });
+  });
+  return{bySize,bySt,byZone,nCl};
+}
 function pendCount(ids){const us=(ids||[]).map(id=>cls.find(c=>c.id===id)).filter(c=>c&&isPend(c));if(!us.length)return;const tot={},loc={};us.forEach(c=>{const o=boltOf(c);Object.keys(o).forEach(k=>{tot[k]=(tot[k]||0)+o[k];(loc[k]=loc[k]||[]).push(c.b||c.name)})});CNT={ids:us.map(c=>c.id),tot,loc};
 const ks=sizeKeys(tot);openM(`<h3>Xác nhận ghi bulong đã lắp</h3><div class="sub" style="margin-bottom:10px">${us.length} chấm vừa chuyển sang “Đã bàn giao cho NTC đổ bê tông”. Ghi số bulong này vào mục Bulong?</div>${ks.map(k=>`<div class="bl cfr"><b>${k}</b><span><b>${nf(tot[k])}</b> bulong<div class="sub">${esc(cmpN(loc[k]))}</div></span></div>`).join('')||'<div class="sub">Các chấm này chưa có dữ liệu bulong.</div>'}<label style="margin-top:12px">Ngày ghi</label><input type="date" id="cnd" value="${today()}"><div class="row" style="margin-top:6px"><button class="b2" data-a="cntno">Không ghi</button><button class="b" data-a="cntok">Ghi vào mục Bulong</button></div>`)}
 function cntSave(){if(!CNT)return;const d=$('#cnd')?$('#cnd').value||today():today();sizeKeys(CNT.tot).forEach(k=>{const id='cnt-'+d+'-'+k,ex=bolts.find(b=>b.id===id),names=[...(ex?String(ex.loc||'').split(/;\s*/).filter(Boolean):[]),...CNT.loc[k]];putBolt({id,date:d,size:k,qty:(ex?+ex.qty:0)+CNT.tot[k],loc:cmpN(names.map(n=>n.replace('/','-'))),note:'Ghi khi bàn giao NTC đổ bê tông'})});
@@ -816,7 +834,7 @@ function home(){
     <button class="qt" data-a="go" data-v="bolt"><i style="background:linear-gradient(135deg,#34d399,#16a34a)"><svg viewBox="0 0 24 24"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><circle cx="12" cy="12" r="3"/></svg></i><div><b>Ghi bulong</b><small>M24 / M36 / M42</small></div></button>
   </div>
   <h2>Tiến độ bulong (Lắp đặt &amp; CĐT cấp)</h2>
-  <div class="gs">${(()=>{const{bySize}=supAgg();return sizes().map(s=>{const inst=sum(s,'0','9'),need=T[s]||0,supB=(bySize[s]?.b)||0,pct=need?Math.min(100,Math.round(inst*100/need)):0;const supPct=need?Math.min(100,Math.round(supB*100/need)):0;return `<div class="card tile" style="cursor:pointer" data-a="go" data-v="bolt"><div class="top"><span class="sz">${esc(s)}</span><span class="tag" style="background:color-mix(in srgb,#3b82f6 12%,transparent);color:#2563eb">CĐT cấp: ${nf(supB)}${need?' ('+supPct+'%)':''}</span></div><div class="n">${nf(inst)} <small style="font-size:13px;font-weight:600;color:var(--mu)">/ ${nf(need)} CAD</small></div>${need?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}<div class="tile-meta"><div><span>Tiến độ lắp</span><b>${need?pct+'%':'Ngoài CAD'}</b></div><div><span>Tuần / Nay</span><b>${nf(sum(s,a,b))} / ${nf(sum(s,t,t))}</b></div></div></div>`}).join('')})()}</div>
+  <div class="gs">${(()=>{const{bySize}=supAgg();return sizes().map(s=>{const man=sum(s,'0','9'),cadD=(cadInstalledStats().bySize[s]||0),inst=Math.max(man,cadD),need=T[s]||0,supB=(bySize[s]?.b)||0,pct=need?Math.min(100,Math.round(inst*100/need)):0;const supPct=need?Math.min(100,Math.round(supB*100/need)):0;return `<div class="card tile" style="cursor:pointer" data-a="go" data-v="bolt"><div class="top"><span class="sz">${esc(s)}</span><span class="tag" style="background:color-mix(in srgb,#3b82f6 12%,transparent);color:#2563eb">CĐT cấp: ${nf(supB)}${need?' ('+supPct+'%)':''}</span></div><div class="n">${nf(inst)} <small style="font-size:13px;font-weight:600;color:var(--mu)">/ ${nf(need)} CAD</small></div>${need?`<div class="bar"><i style="width:${pct}%"></i></div>`:''}<div class="tile-meta"><div><span>Tiến độ lắp</span><b>${need?pct+'%':'Ngoài CAD'}</b></div><div><span>Tuần / Nay</span><b>${nf(sum(s,a,b))} / ${nf(sum(s,t,t))}</b></div></div></div>`}).join('')})()}</div>
   <div class="desk2">
     <div>
       ${homeTd()}
@@ -874,7 +892,23 @@ function weeks(){const set=[...new Set(bolts.map(b=>wk(b.date)[0]))].sort().reve
 return set.map(a=>{const b=wk(a)[1];return `<div class="bl"><span>${fmt(a).slice(0,5)}-${fmt(b).slice(0,5)}</span><span>${sizes().filter(s=>sum(s,a,b)).map(s=>`${s}: <b>${nf(sum(s,a,b))}</b>`).join(' · ')||'-'}</span></div>`}).join('')}
 function bolt(){const t=today(),[a,b]=wk(t);
 const seg=`<div class="seg"><button class="${bsub==='sup'?'on':''}" data-a="bsub" data-v="sup">📦 CĐT cấp vật tư (${supLogs.length})</button><button class="${bsub==='inst'?'on':''}" data-a="bsub" data-v="inst">🔧 Lắp đặt công trường (${bolts.length})</button></div>`;
-const instHtml=`<h2>Ghi bulong đã lắp</h2><div class="card"><label>Ngày</label><input type="date" id="b-date" value="${bd||t}">
+const cadSt=cadInstalledStats(),cadT=boltTotals().T;
+const cadCard=`<h2>📐 Bulong đã lắp tính tự động từ Theo dõi trục</h2>
+<div class="card">
+  <div class="sub" style="margin-bottom:8px">Tự cộng từ <b>${cadSt.nCl} cụm</b> có trạng thái từ <b>Đã lắp, chờ nghiệm thu</b> trở lên (Chờ NT, Bàn giao NTC, Đổ bê tông):</div>
+  ${sizes().map(sz=>{
+    const done=cadSt.bySize[sz]||0,need=cadT[sz]||0,pct=need?Math.min(100,Math.round(done*100/need)):0,man=sum(sz,'0','9');
+    return `<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:4px">
+        <span><b style="color:${boltTagCol(sz)}">${esc(sz)}</b></span>
+        <span><b>${nf(done)}</b> / ${nf(need)} CAD (${pct}%) <span class="sub">· Ghi tay: ${nf(man)}</span></span>
+      </div>
+      <div class="bar" style="height:6px;margin:0"><i style="width:${pct}%;background:${boltTagCol(sz)}"></i></div>
+    </div>`;
+  }).join('')}
+  <div class="chips" style="margin-top:6px;flex-wrap:wrap">${[3,4,5,6].map(i=>`<span class="chip" style="cursor:default"><i style="background:${ST[i][1]}"></i>${ST[i][0]}: <b>${cadSt.bySt[i].cl}</b> cụm (${nf(cadSt.bySt[i].tot)} bl)</span>`).join('')}</div>
+</div>`;
+const instHtml=cadCard+`<h2>Ghi bulong đã lắp</h2><div class="card"><label>Ngày</label><input type="date" id="b-date" value="${bd||t}">
 <div class="row"><div><label>Loại</label><input id="b-size" list="szl" value="M42"><datalist id="szl">${sizes().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div><div><label>Số lượng</label><input id="b-qty" type="number" inputmode="numeric" min="0"></div></div>
 <label>Cụm</label><input id="b-loc" placeholder="VD: D1/18"><label>Ghi chú</label><input id="b-note">
 <button class="b full" data-a="addbolt">＋ Ghi số bulong đã lắp</button></div>
@@ -1285,9 +1319,9 @@ const AXORD=['A2','B1a','B1','B2','B3','B4','C2','C3','C4','D2','D3','D4','D5','
 const ord=k=>{const i=AXORD.indexOf(k);return i<0?1e3:i},ks=(a,b)=>ord(a)-ord(b)||nsort(a,b);
 function clRows(all,is){
   const qn=N(clQ).replace(/[\/\s,;]+/g,'-').replace(/^-+|-+$/g,'');
-  return [...all].filter(c=>cfOn(c.st)&&(!qn||N(c.name).includes(qn)||N(c.b||'').includes(qn)||N(c.hd||'').includes(N(clQ))||N(c.note||'').includes(N(clQ))))
+  return [...all].filter(c=>cfOn(c.st)&&(!qn||N(c.name).includes(qn)||N(c.b||'').includes(qn)||N(c.hd||'').includes(N(clQ))||N(c.note||'').includes(N(clQ))||N(boltStr(c)).includes(N(clQ))))
     .sort((a,b)=>{const[p,q]=pr(a.name),[x,y]=pr(b.name);return ks(p,x)||ks(q,y)})
-    .map(c=>{const s=ST[c.st]||ST[0];return `<div class="card bl${is(c.id)}" data-a="cedit" data-v="${c.id}"><div><b>${esc(c.name)}</b><div class="sub">${esc(c.hd||'-')}${c.note?' · '+esc(c.note):''}</div></div><span class="tag" style="background:${s[1]};color:${fg(c.st)}">${s[0]}</span></div>`}).join('')||'<p class="sub">Không có trục nào khớp.</p>';
+    .map(c=>{const s=ST[c.st]||ST[0];return `<div class="card bl${is(c.id)}" data-a="cedit" data-v="${c.id}"><div><b>${esc(c.name)}</b>${boltBadges(c)}<div class="sub">${esc(c.hd||'-')}${c.note?' · '+esc(c.note):''}</div></div><span class="tag" style="background:${s[1]};color:${fg(c.st)}">${s[0]}</span></div>`}).join('')||'<p class="sub">Không có trục nào khớp.</p>';
 }
 function cl(){const zs=[...new Set([...ZONES,...cls.map(c=>c.zone)])].sort((a,b)=>(a==='Cột phụ')-(b==='Cột phụ')||nsort(a,b));if(!zs.includes(cz))cz=zs[0];
 const all=cls.filter(c=>c.zone===cz),cnt=ST.map((_,i)=>all.filter(c=>c.st===i).length);
@@ -1352,12 +1386,12 @@ const actCl={
     const gdn=(totals[4]||0)+(totals[5]||0)+(totals[6]||0);
     sumRows.push(['TỔNG CỘNG',grand,...totals,grand?Math.round(gdn*100/grand):0]);
     const stStyle=i=>i>=4?7:(i===2||i===3)?8:i===0?9:3;
-    const detRows=[['STT','Khu vực','Trục','Ngày ATAD bàn giao cho NTC','Trạng thái','Ghi chú']].concat(
-      sorted.map((c,i)=>[i+1,c.zone,c.name,c.hd||'',{v:(ST[c.st]||ST[0])[0],s:stStyle(c.st)},c.note||''])
+    const detRows=[['STT','Khu vực','Trục','Loại & SL bulong (CAD)','Ngày ATAD bàn giao cho NTC','Trạng thái','Ghi chú']].concat(
+      sorted.map((c,i)=>[i+1,c.zone,c.name,boltStr(c),c.hd||'',{v:(ST[c.st]||ST[0])[0],s:stStyle(c.st)},c.note||''])
     );
     const blob=buildXlsxBlob([
       {name:'Tổng hợp theo khu',title:'BÁO CÁO TỔNG HỢP TIẾN ĐỘ ĐỊNH VỊ BULONG NEO',sub:'Ngày xuất: '+fmt(today())+' · Dự án: Nhà máy luyện cán thép Hoà Phát',widths:[16,12,18,18,16,22,26,24,26,15],rows:sumRows,hasTotal:true,autoFilter:false},
-      {name:'Chi tiết trục',title:'DANH SÁCH CHI TIẾT CỤM TRỤC',sub:'Ngày xuất: '+fmt(today())+' · Tổng cộng: '+sorted.length+' cụm trục',widths:[7,14,15,24,32,34],rows:detRows}
+      {name:'Chi tiết trục',title:'DANH SÁCH CHI TIẾT CỤM TRỤC',sub:'Ngày xuất: '+fmt(today())+' · Tổng cộng: '+sorted.length+' cụm trục',widths:[7,14,15,18,24,32,34],rows:detRows}
     ]);
     const ok=await dlFile('theo-doi-truc-'+today()+'.xlsx',blob,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     toast(ok?'Đã xuất file Excel (.xlsx) theo dõi trục':'Không xuất được file');
@@ -1424,7 +1458,7 @@ if(bL&&hw>=13*sc){ug.B.forEach(b=>{const bx=cx+b[0]*z,by=cy+b[1]*z,rr=Math.max(b
 bb=[cx-hw-3*sc,cy-hh-3*sc,cx+hw+3*sc,cy+hh+3*sc]}
 g.globalAlpha=1;if(!O&&!R&&sm&&sel.has(c.id)){g.strokeStyle='#111';g.lineWidth=2.4;g.strokeRect(bb[0]-2,bb[1]-2,bb[2]-bb[0]+4,bb[3]-bb[1]+4)}
 taken.push(bb);if(!O)dwHits.push({id:c.id,cx,cy,r:Math.max(hw,hh,9)});
-const k=c.gk;if(!grp.has(k))grp.set(k,{n:c.b||c.name,bb:[...bb],z:c.zone});else{const q=grp.get(k).bb;q[0]=Math.min(q[0],bb[0]);q[1]=Math.min(q[1],bb[1]);q[2]=Math.max(q[2],bb[2]);q[3]=Math.max(q[3],bb[3])}});
+const k=c.gk;if(!grp.has(k)){grp.set(k,{n:c.b||c.name,bb:[...bb],z:c.zone,bs:{...boltOf(c)}})}else{const q=grp.get(k);q.bb[0]=Math.min(q.bb[0],bb[0]);q.bb[1]=Math.min(q.bb[1],bb[1]);q.bb[2]=Math.max(q.bb[2],bb[2]);q.bb[3]=Math.max(q.bb[3],bb[3]);const bo=boltOf(c);Object.keys(bo).forEach(sk=>q.bs[sk]=(q.bs[sk]||0)+bo[sk])}});
 g.globalAlpha=1;
 if(R){const mk=rmk(),others=[...grp.entries()];[['tc','#e00000'],['nt','#0000e6']].forEach(([k,colr])=>{let bs=[];(mk[k]||[]).forEach(gk=>{const o=grp.get(gk);if(o)bs.push({b:[...o.bb],k:new Set([gk])})});
 const gap=Math.max(5*sc,26*DK*z);
@@ -1434,9 +1468,9 @@ g.strokeStyle=colr;g.lineWidth=(O?2.6:1.6)*sc;bs.forEach(o=>g.strokeRect(o.b[0]-
 if(!O&&dwFocus&&grp.has(dwFocus)){const q=grp.get(dwFocus).bb;g.strokeStyle='#ea580c';g.lineWidth=2;g.setLineDash([6,3]);g.strokeRect(q[0]-7,q[1]-7,q[2]-q[0]+14,q[3]-q[1]+14);g.setLineDash([])}
 if(z<1.4*sc&&!R){g.save();g.textAlign='center';g.textBaseline='middle';g.font=`bold ${20*sc}px system-ui,sans-serif`;g.fillStyle='rgba(60,70,85,.38)';Object.entries(geo.zones).forEach(([nm,p])=>{const cx=X(p[0]),cy=Y(p[1]);if(cx>-60*sc&&cx<w+60*sc&&cy>-20*sc&&cy<h+20*sc)g.fillText(nm.toUpperCase(),cx,cy)});g.restore()}
 if(lbl){g.font=`bold ${10*sc}px system-ui,sans-serif`;g.textBaseline='middle';const L=[...grp.values()].sort((p,q)=>(q.z===cz)-(p.z===cz));
-L.forEach(o=>{const tw=g.measureText(o.n).width,cy=(o.bb[1]+o.bb[3])/2,cx=(o.bb[0]+o.bb[2])/2;
+L.forEach(o=>{const bks=o.bs?sizeKeys(o.bs):[],ltxt=bks.length&&z>=1.8*sc?o.n+' ('+bks.map(k=>o.bs[k]+k).join(',')+')':o.n;const tw=g.measureText(ltxt).width,cy=(o.bb[1]+o.bb[3])/2,cx=(o.bb[0]+o.bb[2])/2;
 const cand=[[o.bb[2]+3*sc,cy-6*sc,'left'],[o.bb[0]-3*sc-tw,cy-6*sc,'left'],[cx-tw/2,o.bb[1]-14*sc,'left'],[cx-tw/2,o.bb[3]+3*sc,'left']];
-for(const c of cand){const r=[c[0]-1*sc,c[1],c[0]+tw+1*sc,c[1]+12*sc];if(r[2]<0||r[0]>w||r[3]<0||r[1]>h)continue;if(hit(r))continue;taken.push(r);g.textAlign='left';g.lineWidth=3*sc;g.strokeStyle='rgba(251,250,246,.9)';g.strokeText(o.n,c[0],c[1]+6*sc);g.fillStyle=o.z===cz?'#1d2433':'#69707b';g.fillText(o.n,c[0],c[1]+6*sc);break}})}
+for(const c of cand){const r=[c[0]-1*sc,c[1],c[0]+tw+1*sc,c[1]+12*sc];if(r[2]<0||r[0]>w||r[3]<0||r[1]>h)continue;if(hit(r))continue;taken.push(r);g.textAlign='left';g.lineWidth=3*sc;g.strokeStyle='rgba(251,250,246,.9)';g.strokeText(o.n,c[0],c[1]+6*sc);g.fillStyle=o.z===cz?'#1d2433':'#69707b';g.fillText(ltxt,c[0],c[1]+6*sc);break}})}
 if(!O)dwBtn()}
 function dwDraw(){try{dwDraw0()}catch(e){console.error(e);const t=$('#st');if(t)t.textContent='Lỗi vẽ bản vẽ'}}
 function dwTap(e){const cv=$('#dwc');if(!cv)return;const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let best=null;

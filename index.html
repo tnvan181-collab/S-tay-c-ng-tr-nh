@@ -1468,7 +1468,7 @@ if(navigator.share){try{await navigator.share({text:t});return true}catch(x){if(
 copySheet(t);return false}
 
 const actNew={
-  tximg:async v=>{const m=$('#txmsg');if(m)m.textContent='Đang tạo ảnh...';const b=await trExport(v==='zone');if(!b){if(m)m.textContent='Khu này chưa có cụm nào để vẽ.';return}TBL=b;if(TI)URL.revokeObjectURL(TI);TI=URL.createObjectURL(b);render();setTimeout(()=>{const i=$('#tximg');i&&i.scrollIntoView({block:'center'})},80)},
+  tximg:async v=>{const m=$('#txmsg');if(m)m.textContent='Đang tạo ảnh...';let isZ=v==='zone';if(v&&v.startsWith('z:')){cz=v.slice(2);isZ=true}const b=await trExport(isZ);if(!b){if(m)m.textContent='Khu này chưa có cụm nào để vẽ.';return}TBL=b;if(TI)URL.revokeObjectURL(TI);TI=URL.createObjectURL(b);render();setTimeout(()=>{const i=$('#tximg');i&&i.scrollIntoView({block:'center'})},80)},
   txsave:async()=>{const m=$('#txmsg');if(!TBL)return;const ok=await dlFile('theo-doi-cum-bulong-'+today()+'.png',TBL,'image/png');if(m)m.textContent=ok?'Đã tải xuống ảnh.':'Nhấn giữ vào ảnh để lưu.';if(ok)toast('Đã lưu ảnh bản vẽ')},
   txshare:async()=>{const m=$('#txmsg');if(!TBL)return;try{const f=new File([TBL],'theo-doi-cum-bulong-'+today()+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else if(m)m.textContent='Máy chưa hỗ trợ chia sẻ trực tiếp, hãy bấm Lưu ảnh.'}catch(e){}},
   cntok:()=>{cntSave();closeM();render()},cntno:()=>{CNT=null;closeM()},
@@ -1787,10 +1787,10 @@ const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.
 g.fillStyle='#f8fafc';g.fillRect(0,0,W_,topH-4*K);g.fillStyle='#0f172a';g.fillRect(36*K,18*K,8*K,topH-40*K);g.fillStyle='#cbd5e1';g.fillRect(36*K,topH-5*K,W_-72*K,2.5*K);
 g.textBaseline='middle';g.textAlign='left';g.font=`800 ${Math.round(29*K)}px system-ui,sans-serif`;g.fillStyle='#0f172a';g.fillText(zone?cz.toUpperCase():'TỔNG CÁC KHU',58*K,42*K);
 const dn=sc.filter(c=>c.st>=4).length,pct=sc.length?Math.round(dn*100/sc.length):0;g.font=`600 ${Math.round(19*K)}px system-ui,sans-serif`;g.fillStyle='#475569';g.fillText(`${sc.length} cụm · Hoàn thành ${dn} (${pct}%)`,58*K,82*K);
-ST.forEach((x,i)=>{const n=sc.filter(c=>c.st===i).length,on=cfOn(i),col=i%4,row=Math.floor(i/4),lx=(510+col*468)*K,ly=(40+row*46)*K,pw=452*K,ph=36*K;rr(lx,ly-ph/2,pw,ph,8*K);g.fillStyle='#ffffff';g.fill();g.strokeStyle=on?ST_PRN[i]:'#cbd5e1';g.lineWidth=1.8*K;g.stroke();const sz=20*K;g.fillStyle=on?ST_PRN[i]:'#cbd5e1';g.fillRect(lx+10*K,ly-sz/2,sz,sz);g.strokeStyle='#0f172a';g.lineWidth=1.1*K;g.strokeRect(lx+10*K,ly-sz/2,sz,sz);g.font=`600 ${Math.round(16.5*K)}px system-ui,sans-serif`;g.fillStyle=on?'#0f172a':'#94a3b8';g.fillText(x[0]+' ('+n+')',lx+38*K,ly)});
+ST.forEach((x,i)=>{const n=sc.filter(c=>c.st===i).length,on=cfOn(i),col=i%4,row=Math.floor(i/4),lx=(510+col*468)*K,ly=(40+row*46)*K,pw=452*K,ph=36*K;rr(lx,ly-ph/2,pw,ph,8*K);g.fillStyle='#ffffff';g.fill();g.strokeStyle=on?ST_PRN[i]:'#cbd5e1';g.lineWidth=1.8*K;g.stroke();drawPrnMarker(g,i,lx+21*K,ly,10.5*K,on?ST_PRN[i]:'#cbd5e1');g.font=`600 ${Math.round(16.5*K)}px system-ui,sans-serif`;g.fillStyle=on?'#0f172a':'#94a3b8';g.fillText(x[0]+' ('+n+')',lx+38*K,ly)});
 g.fillStyle='#f8fafc';g.fillRect(0,H_-botH+2*K,W_,botH-2*K);g.fillStyle='#cbd5e1';g.fillRect(36*K,H_-botH+2*K,W_-72*K,2*K);
 g.textAlign='center';g.font=`800 ${Math.round(25*K)}px system-ui,sans-serif`;g.fillStyle='#0f172a';const T='THEO DÕI TRẠNG THÁI CỤM BULONG NEO  ·  '+(zone?cz.toUpperCase():'MẶT BẰNG TỔNG CÁC KHU')+'  ·  '+fmt(today()),tw=g.measureText(T).width;g.fillText(T,W_/2,H_-40*K);g.fillStyle='#ea580c';g.fillRect(W_/2-tw/2,H_-20*K,tw,3.5*K);
-g.textAlign='left';g.font=`600 ${Math.round(15*K)}px system-ui,sans-serif`;g.fillStyle='#64748b';g.fillText('NHÀ MÁY LUYỆN CÁN THÉP HOÀ PHÁT  ·  Màu tối ưu cho in ấn',48*K,H_-40*K);
+g.textAlign='left';g.font=`600 ${Math.round(15*K)}px system-ui,sans-serif`;g.fillStyle='#64748b';g.fillText('NHÀ MÁY LUYỆN CÁN THÉP HOÀ PHÁT  ·  Ký hiệu & màu tối ưu cho in ấn',48*K,H_-40*K);
 g.textAlign='right';g.fillText(`Đạt ${pct}% (${dn}/${sc.length})`,W_-48*K,H_-40*K);
 cv.toBlob(b=>{res(b);cv.width=1},'image/png')})}
 function repExport(){return new Promise(res=>{const W_=4600,H_=3260,K=W_/2400,cv=document.createElement('canvas');cv.width=W_;cv.height=H_;const topH=Math.round(100*K),botH=Math.round(78*K),avW=W_-100*K,avH=H_-topH-botH,z=Math.min(avW/(780*DK),avH/(565*DK)),tx=W_/2-(480-100)*DK*z,ty=topH+avH/2-(1285-960)*DK*z;if(!UG)ugBuild();dwDraw0({cv,w:W_,h:H_,z,tx,ty,rep:true,bg:'#ffffff',sc:K});const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.fillStyle='#ffffff';g.fillRect(0,0,W_,topH-6*K);g.fillStyle='#e2e8f0';g.fillRect(40*K,topH-8*K,W_-80*K,2*K);g.font=`${Math.round(26*K)}px system-ui,sans-serif`;g.textAlign='left';g.textBaseline='middle';g.lineWidth=2.5*K;g.strokeStyle='#e00000';g.strokeRect(60*K,36*K,36*K,24*K);g.fillStyle='#e00000';g.fillText(String(M.dw.t1).replace('{date}',fmt(rd)),110*K,48*K);g.strokeStyle='#0000e6';g.strokeRect(920*K,36*K,36*K,24*K);g.fillStyle='#0000e6';g.fillText(String(M.dw.t2),970*K,48*K);g.fillStyle='#ffffff';g.fillRect(0,H_-botH+4*K,W_,botH-4*K);g.textAlign='center';g.font=`bold ${Math.round(30*K)}px system-ui,sans-serif`;g.fillStyle='#ea580c';const T=String(M.dw.title),tw=g.measureText(T).width;g.fillText(T,W_/2,H_-40*K);g.fillRect(W_/2-tw/2,H_-20*K,tw,2*K);cv.toBlob(b=>{res(b);cv.width=1},'image/png')})}
@@ -1800,7 +1800,42 @@ function pvFit(){const e=$('#pv');if(e){e.style.height='auto';e.style.height=Mat
 
 /* ---------- theo dõi trục ---------- */
 const ST=[['Chưa bàn giao','#7d8896'],['Đã nhận mặt bằng','#1e7bff'],['Đang lắp bulong','#ffb000'],['Đã lắp, chờ nghiệm thu','#ff6a00'],['Đã bàn giao cho NTC đổ bê tông','#8b3dff'],['NTC đổ bê tông chưa bàn giao','#ff2d78'],['NTC đã đổ bê tông và bàn giao','#10b981']];
-const ST_PRN=['#475569','#0047AB','#D97706','#C2410C','#5B21B6','#BE123C','#047857'];
+const ST_PRN=['#94a3b8','#0099ff','#ffd400','#ff6a00','#a855f7','#ff1e6b','#16c60c'];
+function drawPrnMarker(g,st,cx,cy,r,col){
+  g.save();g.beginPath();
+  if(st===0){
+    g.arc(cx,cy,r*0.78,0,6.2832);
+    g.fillStyle='#ffffff';g.fill();
+    g.lineWidth=Math.max(1.1,r*0.24);g.strokeStyle='#64748b';g.stroke();
+  }else if(st===1){
+    const s=r*0.86;g.rect(cx-s,cy-s,s*2,s*2);
+    g.lineWidth=r*0.42;g.strokeStyle='#ffffff';g.stroke();
+    g.fillStyle=col;g.fill();
+  }else if(st===2){
+    const h=r*1.08;g.moveTo(cx,cy-h);g.lineTo(cx+h*0.95,cy+h*0.78);g.lineTo(cx-h*0.95,cy+h*0.78);g.closePath();
+    g.lineWidth=r*0.42;g.strokeStyle='#ffffff';g.stroke();
+    g.fillStyle=col;g.fill();
+    g.lineWidth=Math.max(0.8,r*0.14);g.strokeStyle='#713f12';g.stroke();
+  }else if(st===3){
+    const d=r*1.08;g.moveTo(cx,cy-d);g.lineTo(cx+d,cy);g.lineTo(cx,cy+d);g.lineTo(cx-d,cy);g.closePath();
+    g.lineWidth=r*0.42;g.strokeStyle='#ffffff';g.stroke();
+    g.fillStyle=col;g.fill();
+  }else if(st===4){
+    const d=r*1.0;for(let k=0;k<6;k++){const a=k*Math.PI/3-Math.PI/6;k?g.lineTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d):g.moveTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d);}g.closePath();
+    g.lineWidth=r*0.42;g.strokeStyle='#ffffff';g.stroke();
+    g.fillStyle=col;g.fill();
+  }else if(st===5){
+    g.arc(cx,cy,r*0.92,0,6.2832);
+    g.lineWidth=r*0.42;g.strokeStyle='#ffffff';g.stroke();
+    g.fillStyle=col;g.fill();
+  }else{
+    g.arc(cx,cy,r*0.98,0,6.2832);
+    g.lineWidth=r*0.42;g.strokeStyle='#ffffff';g.stroke();
+    g.fillStyle=col;g.fill();
+    g.beginPath();g.arc(cx,cy,r*0.40,0,6.2832);g.fillStyle='#ffffff';g.fill();
+  }
+  g.restore();
+}
 const fg=i=>i===2?'#2b2000':'#fff';
 let cfs=new Set(),cfOn=st=>cfs.size===0||cfs.has(st);
 let cv='dw',cz='Zone 2',cd=null,sel=new Set(),sm=false;
@@ -1927,7 +1962,7 @@ const zc=`<div class="dwz">${zlist().map(z=>`<button class="chip ${z===cz?'on':'
 const sc=`<div class="dws">${ST.map((x,i)=>`<button class="chip ${cfs.has(i)?'on':''}" data-a="cf" data-v="${i}"><i style="background:${x[1]}"></i>${x[0]} (${cnt[i]})</button>`).join('')}${cfs.size?'<button class="chip" data-a="cfall">✕ Hiện tất cả</button>':''}</div>`;
 return `<div id="dw" class="${dwFs?'fs':''}"><div class="dwq"><input id="dwq" type="search" placeholder="Tìm cụm: D1-18, B1/20, 7a-L1..." value="${esc(dwQ)}"><div class="dwr" id="dwr">${dwRes()}</div></div>${tb}${zc}<div id="dwv"><canvas id="dwc"></canvas></div>${sc}</div>
 <div class="sub" style="margin-bottom:8px">${esc(cz)}: ${all.length} chấm. Mỗi cụm vẽ đúng vị trí và số lượng bulong theo bản vẽ CAD. Phóng to để thấy từng bulong; chạm vào cụm để đổi trạng thái hoặc tên.</div>
-<div class="card"><b>Ảnh bản vẽ theo dõi</b><div class="sub" style="margin:4px 0 10px">Tạo ảnh bản vẽ có màu trạng thái của các cụm để gửi báo cáo. ${cfs.size?'Đang lọc: chỉ các trạng thái đã chọn có màu.':'Đang hiện đủ màu mọi trạng thái.'}</div><div class="row"><button class="b" data-a="tximg" data-v="all">Toàn bộ các khu</button><button class="b2" data-a="tximg" data-v="zone">Chỉ ${esc(cz)}</button></div><div id="txmsg" class="sub"></div>${TI?`<img id="tximg" src="${TI}" style="width:100%;border:1px solid var(--bd);border-radius:10px;margin-top:8px"><div class="row" style="margin-top:8px"><button class="b2" data-a="txsave">Lưu ảnh</button><button class="b2" data-a="txshare">Chia sẻ</button></div><div class="sub" style="margin-top:6px">Hoặc nhấn giữ vào ảnh để lưu.</div>`:''}</div>`}
+<div class="card"><b>Ảnh bản vẽ theo dõi</b><div class="sub" style="margin:4px 0 10px">Tạo ảnh bản vẽ có màu trạng thái của các cụm để gửi báo cáo. ${cfs.size?'Đang lọc: chỉ các trạng thái đã chọn có màu.':'Đang hiện đủ màu mọi trạng thái.'}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px"><button class="b" data-a="tximg" data-v="all" style="flex:none">Toàn bộ các khu</button>${[...new Set(cls.map(c=>c.zone))].sort((x,y)=>(x==='Cột phụ')-(y==='Cột phụ')||nsort(x,y)).map(z=>`<button class="${z===cz?'b':'b2'}" data-a="tximg" data-v="z:${esc(z)}" style="flex:none;${z===cz?'':'opacity:.92'}">Chỉ ${esc(z)}</button>`).join('')}</div><div id="txmsg" class="sub"></div>${TI?`<img id="tximg" src="${TI}" style="width:100%;border:1px solid var(--bd);border-radius:10px;margin-top:8px"><div class="row" style="margin-top:8px"><button class="b2" data-a="txsave">Lưu ảnh</button><button class="b2" data-a="txshare">Chia sẻ</button></div><div class="sub" style="margin-top:6px">Hoặc nhấn giữ vào ảnh để lưu.</div>`:''}</div>`}
 function dwRes(){const q=N(dwQ).replace(/[\/\s,;]+/g,'-').replace(/^-+|-+$/g,'');if(!q)return '';const seen=new Set(),r=[];cls.forEach(c=>{if(!c.gk||seen.has(c.gk))return;if(N(c.b||c.name).includes(q)||N(c.name).includes(q)){seen.add(c.gk);r.push(c)}});
 r.sort((a,b)=>(N(a.b||'').startsWith(q)?0:1)-(N(b.b||'').startsWith(q)?0:1)||String(a.b).localeCompare(String(b.b),undefined,{numeric:true}));
 return r.slice(0,8).map(c=>`<button class="chip" data-a="dwgo" data-v="${c.id}">${esc(c.b||c.name)} <span class="sub">${esc(c.zone)}</span></button>`).join('')||'<span class="sub">Không thấy cụm nào</span>'}
@@ -1965,10 +2000,11 @@ if(z>=.3*sc&&len>tw+6*sc){const r=hor?[(x13+x14)/2-tw/2-1*sc,y10-12*sc,(x13+x14)
 if(!O)dwHits=[];const grp=new Map();
 (cfs.size&&!R?[...cls].sort((a,b)=>(cfOn(a.st)?1:0)-(cfOn(b.st)?1:0)):cls).forEach(c=>{if(!c.g||c.x==null)return;const ug=UG.get(c.id);if(!ug)return;const cx=X(c.x),cy=Y(c.y),hw=ug.hw*z,hh=ug.hh*z;if(cx<-hw-40*sc||cx>w+hw+40*sc||cy<-hh-40*sc||cy>h+hh+40*sc)return;
 const col=R?'#4a515c':((O&&!R)?(ST_PRN[c.st]||ST_PRN[0]):(ST[c.st]||ST[0])[1]),on=R||cfOn(c.st),al=R?1:((O||!cfs.size||c.zone===cz)?1:.75);g.globalAlpha=al;
-const big=Math.max(hw,hh),cut=(O?2.8:3.4)*sc,ms=O?Math.min(4.4*sc,Math.max(3.2*sc,2.2*z)):Math.min(4.8,Math.max(2.8,2.6*z));let bb;
-if(big<cut&&!on){g.fillStyle='#fff';g.fillRect(cx-ms*.82,cy-ms*.82,ms*1.64,ms*1.64);g.lineWidth=.95*sc;g.strokeStyle='#64748b';g.strokeRect(cx-ms*.82,cy-ms*.82,ms*1.64,ms*1.64);bb=[cx-ms,cy-ms,cx+ms,cy+ms]}else if(big<cut){g.lineWidth=(O?1.6:1.4)*sc;g.strokeStyle='#ffffff';g.strokeRect(cx-ms,cy-ms,ms*2,ms*2);g.fillStyle=col;g.fillRect(cx-ms,cy-ms,ms*2,ms*2);g.lineWidth=.65*sc;g.strokeStyle='rgba(15,23,42,.38)';g.strokeRect(cx-ms,cy-ms,ms*2,ms*2);bb=[cx-ms-1*sc,cy-ms-1*sc,cx+ms+1*sc,cy+ms+1*sc]}
+const big=Math.max(hw,hh),cut=(O?2.8:3.4)*sc,ms=O?Math.min(7.2*sc,Math.max(5.6*sc,3.0*z)):Math.min(5.2,Math.max(3.0,2.7*z));let bb;
+if(O&&!R){drawPrnMarker(g,c.st,cx,cy,ms,col);bb=[cx-ms-1*sc,cy-ms-1*sc,cx+ms+1*sc,cy+ms+1*sc]}
+else if(big<cut&&!on){g.fillStyle='#fff';g.fillRect(cx-ms*.82,cy-ms*.82,ms*1.64,ms*1.64);g.lineWidth=.95*sc;g.strokeStyle='#64748b';g.strokeRect(cx-ms*.82,cy-ms*.82,ms*1.64,ms*1.64);bb=[cx-ms,cy-ms,cx+ms,cy+ms]}else if(big<cut){g.lineWidth=1.4*sc;g.strokeStyle='#ffffff';g.strokeRect(cx-ms,cy-ms,ms*2,ms*2);g.fillStyle=col;g.fillRect(cx-ms,cy-ms,ms*2,ms*2);g.lineWidth=.55*sc;g.strokeStyle='rgba(15,23,42,.28)';g.strokeRect(cx-ms,cy-ms,ms*2,ms*2);bb=[cx-ms-1*sc,cy-ms-1*sc,cx+ms+1*sc,cy+ms+1*sc]}
 else{const pl=ug.pl.length?ug.pl:[[-ug.hw,-ug.hh],[ug.hw,-ug.hh],[ug.hw,ug.hh],[-ug.hw,ug.hh]];
-g.beginPath();pl.forEach((q,i)=>i?g.lineTo(cx+q[0]*z,cy+q[1]*z):g.moveTo(cx+q[0]*z,cy+q[1]*z));g.closePath();if(on){g.globalAlpha=al;g.lineWidth=(O?2.2:1.8)*sc;g.strokeStyle='#ffffff';g.stroke();g.fillStyle=col;g.fill();if(O||big>=8*sc){g.lineWidth=(O?1.1:.8)*sc;g.strokeStyle=O?'#0f172a':'rgba(15,23,42,.38)';g.stroke()}}else{g.globalAlpha=al;g.fillStyle='#fff';g.fill();g.strokeStyle='#a9b1be';g.lineWidth=1*sc;g.stroke()}
+g.beginPath();pl.forEach((q,i)=>i?g.lineTo(cx+q[0]*z,cy+q[1]*z):g.moveTo(cx+q[0]*z,cy+q[1]*z));g.closePath();if(on){g.globalAlpha=al;g.lineWidth=1.8*sc;g.strokeStyle='#ffffff';g.stroke();g.fillStyle=col;g.fill();if(big>=8*sc){g.lineWidth=.7*sc;g.strokeStyle='rgba(15,23,42,.28)';g.stroke()}}else{g.globalAlpha=al;g.fillStyle='#fff';g.fill();g.strokeStyle='#a9b1be';g.lineWidth=1*sc;g.stroke()}
 if(bL&&hw>=34*sc&&ug.p6.length){g.beginPath();ug.p6.forEach((q,i)=>i?g.lineTo(cx+q[0]*z,cy+q[1]*z):g.moveTo(cx+q[0]*z,cy+q[1]*z));g.strokeStyle='#8a919b';g.lineWidth=.6*sc;g.stroke()}
 if(bL&&hw>=13*sc){ug.B.forEach(b=>{const bx=cx+b[0]*z,by=cy+b[1]*z,rr=Math.max(b[2]*z,1.3*sc);if(bx<-9*sc||bx>w+9*sc||by<-9*sc||by>h+9*sc)return;g.beginPath();g.arc(bx,by,rr,0,6.2832);g.fillStyle='#fff';g.fill();g.strokeStyle='#1f2630';g.lineWidth=(rr>3*sc?1:.8)*sc;g.stroke();if(rr>=4*sc){g.beginPath();g.moveTo(bx-rr*1.7,by);g.lineTo(bx+rr*1.7,by);g.moveTo(bx,by-rr*1.7);g.lineTo(bx,by+rr*1.7);g.lineWidth=.5*sc;g.strokeStyle='#59616d';g.stroke()}})}
 bb=[cx-hw-3*sc,cy-hh-3*sc,cx+hw+3*sc,cy+hh+3*sc]}

@@ -1915,9 +1915,9 @@ function rebuild(){if(!geo){cls=[...cdocs];return}
 const m=new Map(cdocs.map(d=>[d.id,d])),h=new Set(hid),gi=new Set(geo.list.map(g=>g.i)),o=[];
 geo.list.forEach(g=>{if(h.has(g.i))return;const d=m.get(g.i),b={x:g.x,y:g.y,gk:g.gk,gx:g.gx,gy:g.gy,b:g.b,g};
 if(d)o.push({...d,...b,name:d.rn?d.name:g.n,zone:g.z});
-else{const f=g.k>1?m.get(g.gk):null;o.push({id:g.i,zone:g.z,name:g.n,...b,st:f?f.st:0,hd:f?(f.hd||''):'',note:f?(f.note||''):'',log:''})}});
+else{const f=g.k>1?m.get(g.gk):null;o.push({id:g.i,zone:g.z,name:g.n,...b,st:f?f.st:0,hd:f?(f.hd||''):'',ntDate:f?(f.ntDate||''):'',note:f?(f.note||''):'',log:''})}});
 cdocs.forEach(d=>{if(!gi.has(d.id)&&!h.has(d.id))o.push(d)});cls=o}
-const pick=c=>({id:c.id,zone:c.zone,name:c.name,st:c.st,hd:c.hd||'',note:c.note||'',log:c.log||'',...(c.rn?{rn:1}:{}),...(c.cnt?{cnt:c.cnt}:{})});
+const pick=c=>({id:c.id,zone:c.zone,name:c.name,st:c.st,hd:c.hd||'',ntDate:c.ntDate||'',note:c.note||'',log:c.log||'',...(c.rn?{rn:1}:{}),...(c.cnt?{cnt:c.cnt}:{})});
 function putCl(c){
   const prev=cls.find(x=>x.id===c.id),prevSt=prev?(+prev.st||0):0,newSt=+c.st||0;
   if(prevSt>=3&&newSt<3){

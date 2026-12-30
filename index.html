@@ -1814,7 +1814,11 @@ function ntExport(zone){return new Promise(res=>{
   AXD.bub.forEach(b=>{const cx=X(b[1]),cy=Y(b[2]);if(cx<-20*K||cx>W_+20*K||cy<-20*K||cy>H_+20*K)return;const Rb=9.5*K,r=[cx-Rb,cy-Rb,cx+Rb,cy+Rb];if(hit(r))return;taken.push(r);g.beginPath();g.arc(cx,cy,Rb,0,6.2832);g.fillStyle='#fff';g.fill();g.strokeStyle='#475569';g.lineWidth=1.15*K;g.stroke();g.fillStyle='#0f172a';g.font=`bold ${(b[0].length>2?8:9.5)*K}px system-ui,sans-serif`;g.fillText(b[0],cx,cy+.5*K)});
   const sc=zone?cls.filter(c=>c.zone===cz):cls;
   const grpMap=new Map();
-  sc.forEach(c=>{const base=c.b||String(c.name||'').replace(/\.\d+$/,'');const gk=c.gk||(c.zone+'|'+base);if(!grpMap.has(gk))grpMap.set(gk,{zone:c.zone,name:base,nt:'',cx:0,cy:0,n:0});const gg=grpMap.get(gk);const dt=String(c.ntDate||'').trim();if(dt&&!gg.nt)gg.nt=dt;if(c.x!=null){gg.cx+=c.x;gg.cy+=c.y;gg.n++;}});
+  const ntSplitSet=new Set();
+  const _pg=new Map();
+  sc.forEach(c=>{const base=c.b||String(c.name||'').replace(/\.\d+$/,'');const gk=c.gk||(c.zone+'|'+base);if(!_pg.has(gk))_pg.set(gk,new Set());_pg.get(gk).add(String(c.ntDate||'').trim())});
+  _pg.forEach((s,gk)=>{if(s.size>1)ntSplitSet.add(gk)});
+  sc.forEach(c=>{const base=c.b||String(c.name||'').replace(/\.\d+$/,'');const gk=c.gk||(c.zone+'|'+base);const dt=String(c.ntDate||'').trim();const key=ntSplitSet.has(gk)?gk+'||'+dt:gk;const lblName=ntSplitSet.has(gk)?c.name:base;if(!grpMap.has(key))grpMap.set(key,{zone:c.zone,name:lblName,nt:dt,cx:0,cy:0,n:0});const gg=grpMap.get(key);if(ntSplitSet.has(gk)&&gg.name.indexOf(c.name)<0)gg.name+=','+c.name;if(c.x!=null){gg.cx+=c.x;gg.cy+=c.y;gg.n++;}});
   const grps=[...grpMap.values()].filter(x=>x.n>0);
   const dateSet=[...new Set(grps.filter(x=>x.nt).map(x=>x.nt))].sort((a,b)=>a.localeCompare(b));
   const dateCol=new Map(dateSet.map((d,i)=>[d,NT_COLS[i%NT_COLS.length]]));
@@ -2022,26 +2026,37 @@ const actCl={
     const detRows=[['STT','Khu vực','Trục','Loại & SL bulong (CAD)','Ngày ATAD bàn giao cho NTC','Trạng thái','Ghi chú']].concat(
       sorted.map((c,i)=>[i+1,c.zone,c.name,boltStr(c),c.hd||'',{v:(ST[c.st]||ST[0])[0],s:stStyle(c.st)},c.note||''])
     );
-    const grpMap=new Map();
+    const rawGrp=new Map();
     sorted.forEach(c=>{
       const base=c.b||String(c.name||'').replace(/\.\d+$/,'');
       const gk=c.gk||(c.zone+'|'+base);
-      if(!grpMap.has(gk))grpMap.set(gk,{zone:c.zone,name:base,bolts:{},hds:[],nts:[],sts:[],notes:[]});
-      const g=grpMap.get(gk);
-      const bo=boltOf(c);Object.keys(bo).forEach(k=>g.bolts[k]=(g.bolts[k]||0)+bo[k]);
-      if(c.hd&&!g.hds.includes(c.hd))g.hds.push(c.hd);
-      const ntDt=String(c.ntDate||'').trim();
-      if(ntDt&&!g.nts.includes(ntDt))g.nts.push(ntDt);
-      g.sts.push(c.st||0);
-      if(c.note&&!g.notes.includes(c.note))g.notes.push(c.note);
+      if(!rawGrp.has(gk))rawGrp.set(gk,{zone:c.zone,base,items:[]});
+      rawGrp.get(gk).items.push(c);
     });
-    const grpList=[...grpMap.values()].sort((a,b)=>a.zone.localeCompare(b.zone)||nsort(a.name,b.name));
+    const grpList=[];
+    rawGrp.forEach(pg=>{
+      const dts=[...new Set(pg.items.map(x=>String(x.ntDate||'').trim()))];
+      const buckets=dts.length>1?dts.map(dt=>({dt,items:pg.items.filter(x=>String(x.ntDate||'').trim()===dt)})):[{dt:dts[0]||'',items:pg.items}];
+      buckets.forEach(bk=>{
+        const bolts={},hds=[],sts=[],notes=[],names=[];
+        bk.items.forEach(c=>{
+          const bo=boltOf(c);Object.keys(bo).forEach(k=>bolts[k]=(bolts[k]||0)+bo[k]);
+          if(c.hd&&!hds.includes(c.hd))hds.push(c.hd);
+          sts.push(c.st||0);
+          if(c.note&&!notes.includes(c.note))notes.push(c.note);
+          names.push(c.name);
+        });
+        const label=buckets.length>1?(names.length===1?names[0]:pg.base+' ('+names.join(', ')+')'):pg.base;
+        grpList.push({zone:pg.zone,name:label,bolts,hds,nt:bk.dt,sts,notes});
+      });
+    });
+    grpList.sort((a,b)=>a.zone.localeCompare(b.zone)||nsort(a.name,b.name));
     const ntRows=[['STT','Khu vực','Trục','Loại & SL bulong (CAD)','Ngày ATAD bàn giao cho NTC','Ngày nghiệm thu','Trạng thái','Ghi chú']].concat(
       grpList.map((g,i)=>{
         const ks=sizeKeys(g.bolts);
         const bs=ks.map(k=>g.bolts[k]+'×'+k).join(', ');
         const minSt=Math.min(...g.sts);
-        return [i+1,g.zone,g.name,bs,g.hds.join(', '),g.nts.join(', '),{v:(ST[minSt]||ST[0])[0],s:stStyle(minSt)},g.notes.join('; ')];
+        return [i+1,g.zone,g.name,bs,g.hds.join(', '),g.nt,{v:(ST[minSt]||ST[0])[0],s:stStyle(minSt)},g.notes.join('; ')];
       })
     );
     const blob=buildXlsxBlob([
@@ -2116,7 +2131,7 @@ bb=[cx-hw-3*sc,cy-hh-3*sc,cx+hw+3*sc,cy+hh+3*sc]}
 g.globalAlpha=1;if(!O&&!R&&dwNt&&c.ntDate&&String(c.ntDate).trim()){g.strokeStyle='#16a34a';g.lineWidth=2.2;g.strokeRect(bb[0]-1.5,bb[1]-1.5,bb[2]-bb[0]+3,bb[3]-bb[1]+3)}
 if(!O&&!R&&sm&&sel.has(c.id)){g.strokeStyle='#111';g.lineWidth=2.4;g.strokeRect(bb[0]-2,bb[1]-2,bb[2]-bb[0]+4,bb[3]-bb[1]+4)}
 taken.push(bb);if(!O)dwHits.push({id:c.id,cx,cy,r:Math.max(hw,hh,9)});
-const k=c.gk;if(!grp.has(k)){grp.set(k,{n:c.b||c.name,bb:[...bb],z:c.zone,bs:{...boltOf(c)},nt:String(c.ntDate||'').trim()})}else{const q=grp.get(k);q.bb[0]=Math.min(q.bb[0],bb[0]);q.bb[1]=Math.min(q.bb[1],bb[1]);q.bb[2]=Math.max(q.bb[2],bb[2]);q.bb[3]=Math.max(q.bb[3],bb[3]);if(!q.nt&&c.ntDate)q.nt=String(c.ntDate).trim();const bo=boltOf(c);Object.keys(bo).forEach(sk=>q.bs[sk]=(q.bs[sk]||0)+bo[sk])}});
+const _nt=String(c.ntDate||'').trim(),_hasSplit=dwNt&&cls.some(x=>x.gk===c.gk&&String(x.ntDate||'').trim()!==_nt),k=_hasSplit?c.gk+'||'+_nt:c.gk;if(!grp.has(k)){grp.set(k,{n:_hasSplit?c.name:(c.b||c.name),bb:[...bb],z:c.zone,bs:{...boltOf(c)},nt:_nt})}else{const q=grp.get(k);q.bb[0]=Math.min(q.bb[0],bb[0]);q.bb[1]=Math.min(q.bb[1],bb[1]);q.bb[2]=Math.max(q.bb[2],bb[2]);q.bb[3]=Math.max(q.bb[3],bb[3]);if(_hasSplit&&q.n.indexOf(c.name)<0)q.n+=','+c.name;if(!q.nt&&_nt)q.nt=_nt;const bo=boltOf(c);Object.keys(bo).forEach(sk=>q.bs[sk]=(q.bs[sk]||0)+bo[sk])}});
 g.globalAlpha=1;
 if(R){const mk=rmk(),others=[...grp.entries()];[['tc','#e00000'],['nt','#0000e6']].forEach(([k,colr])=>{let bs=[];(mk[k]||[]).forEach(gk=>{const o=grp.get(gk);if(o)bs.push({b:[...o.bb],k:new Set([gk])})});
 const gap=Math.max(5*sc,26*DK*z);
